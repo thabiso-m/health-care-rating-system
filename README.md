@@ -1,13 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# South African Healthcare Rating Platform
+
+A comprehensive Next.js application for rating healthcare professionals and institutions across South Africa, built with full POPIA (Protection of Personal Information Act) compliance.
+
+## Features
+
+### Core Functionality
+- **Professional Search**: Autocomplete search for healthcare professionals by name and surname
+- **Institution Selection**: Dropdown selection of hospitals and clinics where services were received
+- **Multi-Category Rating System**: 
+  - Professionalism (1-5 stars)
+  - Communication (1-5 stars)
+  - Wait Time (1-5 stars)
+- **Qualitative Reviews**: Text area for detailed feedback
+- **Institutional Aggregation**: Automatic calculation of overall quality scores for hospitals/clinics
+
+### User Experience
+- **Step-by-Step Wizard**: 3-step guided rating process to prevent cognitive overload
+- **Accessibility-First Design**: Clean medical aesthetic with large fonts and clear navigation
+- **Province-Based Filtering**: View top-rated institutions by South African province
+
+### Compliance & Security
+- **POPIA Compliance**: Clear consent checkboxes, privacy notices, and data handling transparency
+- **Verification System**: Patient verification badges for authenticated ratings
+- **Data Protection**: Secure handling of sensitive healthcare information
+
+## Technology Stack
+
+- **Framework**: Next.js 14+ with App Router
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS 4
+- **Database**: Prisma ORM with SQLite
+- **UI Components**: Radix UI with shadcn/ui
+- **Forms**: React Hook Form with Zod validation
 
 ## Getting Started
 
-First, run the development server:
+First, install dependencies and set up the database:
 
 ```bash
+# Install dependencies
+npm install
+
+# Initialize database
+npm run db:push
+
+# Seed sample data (includes SA hospitals)
+npm run db:seed
+
+# Run development server
 npm run dev
-# or
-yarn dev
 # or
 pnpm dev
 # or

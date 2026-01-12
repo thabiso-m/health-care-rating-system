@@ -1,0 +1,202 @@
+// Healthcare Rating Platform Database Schema
+// POPIA Compliant - South African Healthcare Professional & Institution Rating System
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// User Management
+model User {
+  id                String             @id @default(cuid())
+  email             String             @unique
+  name              String?
+  phone             String?
+  password          String
+  emailVerified     DateTime?
+  phoneVerified     DateTime?
+  isVerifiedPatient Boolean            @default(false)
+  verificationToken String?
+  popiaConsent      Boolean            @default(false)
+  popiaConsentDate  DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  
+  // Relations
+  reviews           Review[]
+  ratings           Rating[]
+  verifications     PatientVerification[]
+  
+  @@index([email])
+}
+
+// Healthcare Professional
+model HealthcareProfessional {
+  id              String   @id @default(cuid())
+  firstName       String
+  lastName        String
+  fullName        String   // Searchable combined name
+  title           String   // Dr., Nurse, Specialist, etc.
+  specialization  String?
+  hpcsaNumber     String?  @unique // Health Professions Council of South Africa registration
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  // Relations
+  affiliations    ProfessionalInstitutionAffiliation[]
+  ratings         Rating[]
+  reviews         Review[]
+  
+  @@index([fullName])
+  @@index([lastName])
+  @@index([hpcsaNumber])
+}
+
+// Health Institutions (Hospitals, Clinics, etc.)
+model HealthInstitution {
+  id              String                             @id @default(cuid())
+  name            String
+  type            String                             // Hospital, Clinic, Private Practice, etc.
+  province        Province
+  city            String
+  address         String?
+  postalCode      String?
+  phone           String?
+  email           String?
+  website         String?
+  isActive        Boolean                            @default(true)
+  
+  // Aggregated Scores (calculated from professional ratings)
+  avgProfessionalism   Float?
+  avgCommunication     Float?
+  avgWaitTime          Float?
+  overallScore         Float?
+  totalRatings         Int                           @default(0)
+  
+  createdAt       DateTime                           @default(now())
+  updatedAt       DateTime                           @updatedAt
+  
+  // Relations
+  professionals   ProfessionalInstitutionAffiliation[]
+  ratings         Rating[]
+  reviews         Review[]
+  
+  @@index([name])
+  @@index([province])
+  @@index([overallScore])
+}
+
+// Link professionals to institutions (many-to-many)
+model ProfessionalInstitutionAffiliation {
+  id                         String                   @id @default(cuid())
+  professionalId             String
+  institutionId              String
+  isPrimary                  Boolean                  @default(false)
+  startDate                  DateTime                 @default(now())
+  endDate                    DateTime?
+  
+  professional               HealthcareProfessional   @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  institution                HealthInstitution        @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  
+  @@unique([professionalId, institutionId])
+  @@index([professionalId])
+  @@index([institutionId])
+}
+
+// Multi-category Rating System
+model Rating {
+  id                  String                   @id @default(cuid())
+  userId              String
+  professionalId      String
+  institutionId       String
+  
+  // Multi-category ratings (1-5 stars each)
+  professionalism     Int                      // 1-5 rating
+  communication       Int                      // 1-5 rating
+  waitTime            Int                      // 1-5 rating
+  
+  // Metadata
+  visitDate           DateTime?
+  isAnonymous         Boolean                  @default(false)
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+  
+  // Relations
+  user                User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  professional        HealthcareProfessional   @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  institution         HealthInstitution        @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  
+  @@index([professionalId])
+  @@index([institutionId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+// Qualitative Review/Comment
+model Review {
+  id                  String                   @id @default(cuid())
+  userId              String
+  professionalId      String
+  institutionId       String
+  
+  comment             String                   // Detailed qualitative feedback
+  isAnonymous         Boolean                  @default(false)
+  isApproved          Boolean                  @default(false) // For moderation
+  isFlagged           Boolean                  @default(false)
+  flagReason          String?
+  
+  // POPIA Compliance
+  popiaConsent        Boolean                  @default(true)
+  consentDate         DateTime                 @default(now())
+  
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+  
+  // Relations
+  user                User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  professional        HealthcareProfessional   @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  institution         HealthInstitution        @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  
+  @@index([professionalId])
+  @@index([institutionId])
+  @@index([userId])
+  @@index([isApproved])
+  @@index([createdAt])
+}
+
+// Patient Verification System (for "Verified Patient" badges)
+model PatientVerification {
+  id                  String   @id @default(cuid())
+  userId              String
+  verificationType    String   // EMAIL, PHONE, VISIT_REFERENCE
+  verificationCode    String?
+  visitReferenceNumber String? // Optional hospital visit reference
+  institutionId       String?
+  isVerified          Boolean  @default(false)
+  verifiedAt          DateTime?
+  expiresAt           DateTime?
+  createdAt           DateTime @default(now())
+  
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([verificationCode])
+}
+
+// Enum for South African Provinces
+enum Province {
+  GAUTENG
+  WESTERN_CAPE
+  KWAZULU_NATAL
+  EASTERN_CAPE
+  FREE_STATE
+  LIMPOPO
+  MPUMALANGA
+  NORTHERN_CAPE
+  NORTH_WEST
+}
